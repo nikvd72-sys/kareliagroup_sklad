@@ -18,6 +18,8 @@ nav button{margin:0;border-radius:0;background:none;color:var(--mu);padding:14px
 summary{font-weight:700;padding:6px 0;color:var(--b)}#md{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}#md[hidden]{display:none}
 #md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:420px}.q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.q button{margin:0;padding:10px;background:#e2e8f0;color:var(--ink)}
 #tt{position:fixed;left:16px;right:16px;bottom:90px;background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;opacity:0;transition:.3s;pointer-events:none}#tt.on{opacity:1}
+#pr{display:none}#pr table{width:100%;border-collapse:collapse;font-size:11px}#pr td,#pr th{border:1px solid #888;padding:3px 5px;text-align:left}#pr th{background:#e5e7eb}#pr h2{margin:0 0 4px}#pr tr.t td{font-weight:700;background:#f3f4f6}
+@page{size:A4 landscape;margin:10mm}@media print{body>*:not(#pr){display:none!important}#pr{display:block}body{padding:0;background:#fff}}
 </style></head><body>
 <header><span>📦 Склад</span><span id="st"></span></header><main>
 <section id="s0" class="on"><div class="card"><b id="ft">Новая поставка</b>
@@ -29,31 +31,37 @@ summary{font-weight:700;padding:6px 0;color:var(--b)}#md{position:fixed;inset:0;
 <label>Примечание</label><input id="note"><p class="mu" id="pv"></p>
 <button onclick="saveIn(0)">Сохранить</button><button class="g" onclick="saveIn(1)">Сохранить и ещё позиция</button><button class="g" id="cx" hidden onclick="clr(1)">Отмена правки</button></div>
 <div class="card"><b>Последние поставки</b><div id="li"></div></div>
+<div class="card"><b>Экспорт в PDF</b><p class="mu">Все поставки за период (пусто — за всё время). В окне печати выберите «Сохранить как PDF».</p><div class="r2"><div><label>С даты</label><input id="pf" type="date"></div><div><label>По дату</label><input id="pe" type="date"></div></div><button onclick="pdfIn()">📄 Поставки в PDF</button></div>
 <datalist id="dl-who"></datalist><datalist id="dl-ord"></datalist></section>
-<section id="s1"><div class="card"><label>Заказ</label><select id="po" onchange="S.order=this.value;save();rp()"></select><label>Поиск детали</label><input id="pq" oninput="rp()" placeholder="название или артикул"></div><div id="pl"></div></section>
-<section id="s2"><div class="card"><b>Синхронизация с Google Диском</b><p class="mu" id="si"></p><button onclick="syncNow(true)">🔄 Синхронизировать</button>
-<label>Client ID (из Google Cloud)</label><input id="cid" onchange="cfg()"><label>Папка на Диске</label><input id="fol" onchange="cfg()"><label>Название этого телефона</label><input id="dn" onchange="cfg()">
+<section id="s1"><div class="card"><label>Заказ</label><select id="po" onchange="S.order=this.value;save();rp()"></select><label>Поиск детали</label><input id="pq" oninput="rp()" placeholder="название или артикул"></div><button class="g" style="margin:0 0 12px" onclick="pdfParts()">📄 Отчёт по деталям в PDF</button><div id="pl"></div></section>
+<section id="s2"><div class="card"><b>Синхронизация с Google Диском (основная)</b><p class="mu" id="si"></p><button onclick="syncNow(true)">🔄 Синхронизировать</button>
+<label>Client ID (из Google Cloud)</label><input id="cid" onchange="cfg()" placeholder="xxxx.apps.googleusercontent.com"><label>Папка на Диске</label><input id="fol" onchange="cfg()"><label>Название этого телефона</label><input id="dn" onchange="cfg()">
 <label><input type="checkbox" id="au" onchange="cfg()" style="width:auto"> Синхронизировать автоматически</label></div>
-<div class="card"><b>Без Google Cloud (вручную)</b><p class="mu">Передайте файлы через «Поделиться → Google Диск» или выберите их из Диска.</p>
+<div class="card"><b>Синхронизация по Wi-Fi (локальная сеть)</b><p class="mu">Компьютер и телефон в одной сети — обмен без облака. Запустите start_sync.bat на компьютере.</p><button onclick="wifiSync()">🔄 Синхронизировать по Wi-Fi</button>
+<label>Адрес компьютера</label><input id="wifi" onchange="cfg()" placeholder="http://192.168.1.5:8090">
+<label>Пароль сервера</label><input id="wkey" onchange="cfg()" placeholder="из sklad_sync.py"></div>
+<div class="card"><b>Без облака (вручную)</b><p class="mu">Передайте файлы через «Поделиться → Диск» или выберите их из Диска.</p>
 <button class="g" onclick="expF()">⬇ Сохранить мой файл</button><button class="g" onclick="$('#fi').click()">⬆ Загрузить файлы с компьютера</button><input id="fi" type="file" accept=".json" multiple hidden onchange="impF(this.files)"></div></section></main>
 <div id="md" hidden><div class="box"><b id="mt"></b><p class="mu" id="mi"></p><input id="mn" type="number" inputmode="numeric" placeholder="Сколько сделано сейчас">
 <div class="q"><button data-a="1">+1</button><button data-a="5">+5</button><button data-a="10">+10</button><button data-a="all">Все</button></div>
 <label><input type="checkbox" id="mset" style="width:auto"> Указать общий итог (а не прибавить)</label><button id="mok">Записать</button><button class="g" onclick="$('#md').hidden=true">Отмена</button></div></div>
-<div id="tt"></div><nav><button class="on" onclick="tab(0)">Поставка</button><button onclick="tab(1)">Детали</button><button onclick="tab(2)">Синхр.</button></nav>
+<div id="pr"></div><div id="tt"></div><nav><button class="on" onclick="tab(0)">Поставка</button><button onclick="tab(1)">Детали</button><button onclick="tab(2)">Синхр.</button></nav>
 <script>
 const $=s=>document.querySelector(s),T=['forder','fproduct','fpart','op'],now=()=>Date.now()/1000;
+const N=v=>{v=+v;return isFinite(v)?v:0},okU=u=>typeof u==='string'&&/^[\w-]{1,64}$/.test(u)&&!['__proto__','constructor','prototype'].includes(u);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let S={dev:uid(),name:'Телефон',cid:'',folder:'SkladSync',auto:true,order:'*',last:0,fileId:'',seen:{},tomb:{},mine:{},data:{forder:{},fproduct:{},fpart:{},op:{}}},edit=null,busy=0,tok='',tokExp=0,sch,svt;
-const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('sklad',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function load(){try{const d=await idb(),v=await new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()});if(v)Object.assign(S,v)}catch(e){}}
-function save(){clearTimeout(svt);svt=setTimeout(async()=>{try{(await idb()).transaction('k','readwrite').objectStore('k').put(S,'s')}catch(e){}},200)}
+let S={dev:uid(),name:'Телефон',cid:'',wifi:'',wkey:'',folder:'SkladSync',auto:true,order:'*',last:0,fileId:'',seen:{},wseen:{},tomb:{},mine:{},data:{forder:{},fproduct:{},fpart:{},op:{}}},edit=null,busy=0,tok='',tokExp=0,sch,svt;
+let dbp;const idb=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('sklad',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}).catch(e=>{dbp=null;throw e}));
+async function load(){try{const d=await idb(),v=await new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()});if(v&&typeof v==='object'){Object.assign(S,v);S.data=(S.data&&typeof S.data==='object')?S.data:{};T.forEach(t=>{S.data[t]=(S.data[t]&&typeof S.data[t]==='object')?S.data[t]:{}});S.seen=(S.seen&&typeof S.seen==='object')?S.seen:{};S.wseen=(S.wseen&&typeof S.wseen==='object')?S.wseen:{};S.tomb=(S.tomb&&typeof S.tomb==='object')?S.tomb:{};S.mine=(S.mine&&typeof S.mine==='object')?S.mine:{};S.folder=S.folder||'SkladSync';S.name=S.name||'Телефон';S.wkey=S.wkey||''}}catch(e){}}
+async function flush(){clearTimeout(svt);try{(await idb()).transaction('k','readwrite').objectStore('k').put(S,'s')}catch(e){}}
+function save(){clearTimeout(svt);svt=setTimeout(flush,200)}
 function toast(m){const t=$('#tt');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500)}
 // ---- данные (те же правила, что в программе: побеждает последнее изменение) ----
 function put(t,u,r){const o=S.data[t][u];S.data[t][u]={p:Math.max(now(),o?o.p+.001:0),r:{...(o?o.r:{}),...r}};delete S.tomb[t+':'+u];S.mine[t+':'+u]=1;save();sched()}
 function del(t,u){delete S.data[t][u];S.tomb[t+':'+u]=now();S.mine[t+':'+u]=1;save();sched()}
-function apply(recs){let n=0;const g=recs.filter(x=>x&&T.includes(x.t)&&x.u&&x.p!=null);
+function apply(recs){let n=0;const g=(Array.isArray(recs)?recs:[]).filter(x=>x&&T.includes(x.t)&&okU(x.u)&&isFinite(+x.p)&&(x.d||(x.r&&typeof x.r==='object')));
 for(const x of g.filter(x=>!x.d)){const k=x.t+':'+x.u,o=S.data[x.t][x.u];if(o&&o.p>=x.p||(S.tomb[k]||0)>=x.p)continue;S.data[x.t][x.u]={p:x.p,r:{...(o?o.r:{}),...x.r}};delete S.tomb[k];n++}
 for(const x of g.filter(x=>x.d)){const k=x.t+':'+x.u,o=S.data[x.t][x.u];if(o&&o.p>=x.p)continue;if(o){delete S.data[x.t][x.u];n++}if((S.tomb[k]||0)<x.p)S.tomb[k]=x.p}save();return n}
 function snapshot(){return Object.keys(S.mine).map(k=>{const[t,u]=k.split(':'),o=S.data[t][u];return o?{t,u,p:o.p,r:o.r}:{t,u,p:S.tomb[k]||now(),d:1}})}
@@ -67,11 +75,11 @@ function saveIn(more){const V=i=>$('#'+i).value,t=+V('t'),w=+V('w'),l=+V('l'),q=
 if(!num||!(t>0&&w>0&&l>0)||!(q>0))return toast('Заполните номер, размеры и количество');
 const on=V('ord').trim();if(on&&!Object.values(S.data.forder).some(o=>o.r.name===on))put('forder',uid(),{name:on,note:''});
 const v1=t*w*l/1e9;put('op',edit||uid(),{num,date:V('date')||today(),type:'Приход',material:V('mat'),w,t,length:l,packet:V('pk'),qty:q,v1,vsum:v1*q,who:V('who').trim(),note:V('note').trim(),ord_name:on,part_no:V('pno').trim()});
-toast('✔ Сохранено: '+q+' шт');const keep=!edit&&more;clr(!more&&!edit?0:0);if(!more){$('#num').value=nextNum();['t','w','l'].forEach(i=>$('#'+i).value='')}ri()}
+toast('✔ Сохранено: '+q+' шт');clr(0);if(!more){$('#num').value=nextNum();['t','w','l'].forEach(i=>$('#'+i).value='')}ri()}
 function ri(){const W=new Set(['Лес ПТЗ','База Лес','Цех №1','Цех №2']);ops().forEach(([,o])=>o.r.who&&W.add(o.r.who));
 $('#dl-who').innerHTML=[...W].map(x=>`<option value="${esc(x)}">`).join('');$('#dl-ord').innerHTML=Object.values(S.data.forder).map(o=>`<option value="${esc(o.r.name)}">`).join('');
 const L=ops().filter(([,o])=>o.r.type==='Приход').sort((a,b)=>(b[1].r.date||'').localeCompare(a[1].r.date||'')||b[1].p-a[1].p).slice(0,25);
-$('#li').innerHTML=L.map(([u,o])=>{const r=o.r;return`<div class="it"><div onclick="ed('${u}')"><b>${esc(r.num)}</b> ${esc(r.material)} ${r.t}×${r.w}×${r.length}<div class="mu">${esc(r.date)} • ${r.qty} шт • ${esc(r.who)} ${esc(r.part_no?'• дет. '+r.part_no:'')}</div></div><button class="s g" onclick="dl('${u}')">✕</button></div>`}).join('')||'<p class="mu">Пока пусто</p>'}
+$('#li').innerHTML=L.map(([u,o])=>{const r=o.r;return`<div class="it"><div onclick="ed('${u}')"><b>${esc(r.num)}</b> ${esc(r.material)} ${N(r.t)}×${N(r.w)}×${N(r.length)}<div class="mu">${esc(r.date)} • ${N(r.qty)} шт • ${esc(r.who)} ${esc(r.part_no?'• дет. '+r.part_no:'')}</div></div><button class="s g" onclick="dl('${u}')">✕</button></div>`}).join('')||'<p class="mu">Пока пусто</p>'}
 function ed(u){const r=S.data.op[u].r;edit=u;$('#cx').hidden=false;$('#ft').textContent='Правка: '+r.num;
 const m={date:'date',num:'num',who:'who',ord:'ord_name',mat:'material',pno:'part_no',t:'t',w:'w',l:'length',pk:'packet',q:'qty',note:'note'};for(const k in m)$('#'+k).value=r[m[k]]??'';pv();scrollTo(0,0)}
 function dl(u){if(confirm('Удалить позицию?')){del('op',u);ri()}}
@@ -84,11 +92,11 @@ function rp(){const po=$('#po'),on=['',...new Set(Object.values(S.data.fproduct)
 po.innerHTML='<option value="*">Все заказы</option>'+on.map(o=>`<option value="${esc(o)}">${esc(o||'— без заказа —')}</option>`).join('');po.value=on.includes(S.order)||S.order==='*'?S.order:'*';
 const q=$('#pq').value.toLowerCase(),P=Object.entries(S.data.fproduct).filter(([,p])=>po.value==='*'||(p.r.ord_name||'')===po.value);let h='';
 for(const[pu,p]of P){const parts=Object.entries(S.data.fpart).filter(([,f])=>f.r['pid@']===pu&&(!q||(f.r.name+' '+f.r.article).toLowerCase().includes(q))).sort((a,b)=>(a[1].r.pos||0)-(b[1].r.pos||0));if(!parts.length)continue;
-let need=0,done=0;parts.forEach(([,f])=>{need+=f.r.per_kit*p.r.kits;done+=Math.min(f.r.done,f.r.per_kit*p.r.kits)});
-h+=`<div class="card"><details ${q?'open':''}><summary>${esc(p.r.name)} <span class="mu">${p.r.kits} компл. • ${need?Math.round(done*100/need):0}%</span></summary>`+parts.map(([fu,f],i)=>{const n=f.r.per_kit*p.r.kits;return`<div class="it"><div style="flex:1"><b>${i+1}. ${esc(f.r.name)}</b> <span class="mu">${esc(f.r.article)}</span><div class="mu">${f.r.t}×${f.r.w}×${f.r.length} • нужно ${n} • сделано ${f.r.done} • осталось ${Math.max(0,n-f.r.done)}</div><div class="bar"><i style="width:${Math.min(100,n?f.r.done*100/n:0)}%"></i></div></div><button class="s" onclick="od('${fu}')">＋</button></div>`}).join('')+'</details></div>'}
+let need=0,done=0;parts.forEach(([,f])=>{need+=N(f.r.per_kit)*N(p.r.kits);done+=Math.min(N(f.r.done),N(f.r.per_kit)*N(p.r.kits))});
+h+=`<div class="card"><details ${q?'open':''}><summary>${esc(p.r.name)} <span class="mu">${N(p.r.kits)} компл. • ${need?Math.round(done*100/need):0}%</span></summary>`+parts.map(([fu,f],i)=>{const n=N(f.r.per_kit)*N(p.r.kits),dn=N(f.r.done);return`<div class="it"><div style="flex:1"><b>${i+1}. ${esc(f.r.name)}</b> <span class="mu">${esc(f.r.article)}</span><div class="mu">${N(f.r.t)}×${N(f.r.w)}×${N(f.r.length)} • нужно ${n} • сделано ${dn} • осталось ${Math.max(0,n-dn)}</div><div class="bar"><i style="width:${Math.min(100,n?dn*100/n:0)}%"></i></div></div><button class="s" onclick="od('${fu}')">＋</button></div>`}).join('')+'</details></div>'}
 $('#pl').innerHTML=h||'<div class="card mu">Деталей нет. Нажмите «Синхронизировать» — изделия придут с компьютера.</div>'}
-function od(u){const f=S.data.fpart[u].r,n=f.per_kit*S.data.fproduct[f['pid@']].r.kits;$('#mt').textContent=f.name;$('#mi').textContent=`Сделано ${f.done} из ${n}`;$('#mn').value='';$('#mset').checked=false;$('#md').hidden=false;
-const fin=a=>{let v=a==='all'?n-f.done:+a;$('#mn').value=v};document.querySelectorAll('#md .q button').forEach(b=>b.onclick=()=>fin(b.dataset.a));
+function od(u){const f=S.data.fpart[u].r,n=N(f.per_kit)*N(S.data.fproduct[f['pid@']].r.kits);f.done=N(f.done);$('#mt').textContent=f.name;$('#mi').textContent=`Сделано ${f.done} из ${n}`;$('#mn').value='';$('#mset').checked=false;$('#md').hidden=false;
+const fin=a=>{let v=a==='all'?($('#mset').checked?n:n-f.done):+a;$('#mn').value=Math.max(0,v)};document.querySelectorAll('#md .q button').forEach(b=>b.onclick=()=>fin(b.dataset.a));
 $('#mok').onclick=()=>{const x=parseInt($('#mn').value);if(isNaN(x))return;const v=$('#mset').checked?x:f.done+x;
 if(f.src_mat&&v>f.done){const b=bal(f.src_mat,f.src_t,f.src_w,f.src_len);if(v-f.done>b&&!confirm(`На складе ${b} шт, а списывается ${v-f.done}. Остаток уйдёт в минус. Записать?`))return}
 setDone(u,v);$('#md').hidden=true;toast('✔ Записано');rp()}}
@@ -108,14 +116,38 @@ const body=JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()});
 if(files.some(f=>f.id===S.fileId))await dr(`upload/drive/v3/files/${S.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=utf-8'},body});
 else{const B='b'+uid();const r=await dr('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body:`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:mine,parents:[fid],mimeType:'application/json'})}\r\n--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${B}--`});S.fileId=(await r.json()).id}
 S.last=now();save();status(n?`Получено изменений: ${n}`:'Всё актуально');render()}catch(e){status('⚠ '+e.message)}busy=0}
-function sched(){clearTimeout(sch);if(S.auto&&S.cid)sch=setTimeout(()=>syncNow(false),4000)}
+const wifiBase=()=>{const b=(S.wifi||'').trim();if(b)return b.replace(/\/+$/,'');return location.protocol==='http:'?location.origin:''};
+const wH=()=>({'X-Key':S.wkey||''});
+async function wifiSync(){if(busy)return;const base=wifiBase();if(!base)return toast('Впишите адрес компьютера (http://…:8090) или откройте приложение с компьютера');busy=1;status('Синхронизация по Wi-Fi…');
+try{const r0=await fetch(base+'/api/list',{headers:wH()});if(r0.status===401)throw Error('Неверный пароль сервера');if(!r0.ok)throw Error('Компьютер не отвечает (код '+r0.status+')');const lst=await r0.json();
+const files=(Array.isArray(lst)?lst:[]).filter(f=>f&&f.name&&/\.json$/.test(f.name)),mine=S.dev+'.json';let n=0;
+for(const f of files){if(f.name===mine)continue;const sig=(f.mtime||f.modified||'')+'|'+f.size;if(S.wseen[f.name]===sig)continue;
+try{const r=await fetch(base+'/api/file?name='+encodeURIComponent(f.name),{headers:wH()});if(r.ok){n+=apply(((await r.json()).recs)||[]);S.wseen[f.name]=sig}}catch(e){}}
+const body=JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()});
+const up=await fetch(base+'/api/file?name='+encodeURIComponent(mine),{method:'PUT',headers:{...wH(),'Content-Type':'application/json; charset=utf-8'},body});
+if(up.status===401)throw Error('Неверный пароль сервера');if(!up.ok)throw Error('Компьютер не сохранил файл (код '+up.status+')');
+S.last=now();save();status(n?`Получено изменений: ${n}`:'Всё актуально');render()}catch(e){status('⚠ '+e.message)}busy=0}
+function autoSync(){if(!S.auto)return;if(S.cid)return syncNow(false);if(wifiBase())return wifiSync()}
+function sched(){clearTimeout(sch);if(S.auto)sch=setTimeout(autoSync,4000)}
 function expF(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()})],{type:'application/json'}));a.download=S.dev+'.json';a.click()}
 async function impF(fs){let n=0;for(const f of fs){try{n+=apply(JSON.parse(await f.text()).recs||[])}catch(e){}}toast('Получено изменений: '+n);render()}
-function cfg(){S.cid=$('#cid').value.trim();S.folder=$('#fol').value.trim()||'SkladSync';S.name=$('#dn').value.trim()||'Телефон';S.auto=$('#au').checked;save()}
+function cfg(){S.cid=$('#cid').value.trim();S.wifi=$('#wifi').value.trim();S.wkey=$('#wkey').value.trim();S.folder=$('#fol').value.trim()||'SkladSync';S.name=$('#dn').value.trim()||'Телефон';S.auto=$('#au').checked;save()}
 function tab(i){document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k===i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k===i));if(i===1)rp()}
+function printDoc(title,head,rows,tot){const d=$('#pr');d.innerHTML=`<h2>${esc(title)}</h2><p>${new Date().toLocaleDateString('ru')} • ${esc(S.name)}</p><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}${tot?`<tr class="t">${tot.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`:''}</table>`;
+const t0=document.title;document.title=title.replace(/[^\wА-Яа-яЁё]+/g,'_');window.print();setTimeout(()=>{document.title=t0},2000)}
+function pdfIn(){const f=$('#pf').value,e=$('#pe').value,L=ops().filter(([,o])=>o.r.type==='Приход'&&(!f||(o.r.date||'')>=f)&&(!e||(o.r.date||'')<=e)).sort((a,b)=>(a[1].r.date||'').localeCompare(b[1].r.date||'')||String(a[1].r.num).localeCompare(String(b[1].r.num)));
+if(!L.length)return toast('За период поставок нет');let q=0,v=0;
+const rows=L.map(([,o])=>{const r=o.r;q+=N(r.qty);v+=N(r.vsum);return[r.date,r.num,r.who,r.ord_name,r.material,N(r.t)+'×'+N(r.w),N(r.length),r.packet,N(r.qty),N(r.vsum).toFixed(3),r.part_no,r.note]});
+printDoc('Поставки'+(f||e?` ${f||'…'} — ${e||'…'}`:''),['Дата','№ док.','Поставщик','Заказ','Материал','Сечение','Длина, мм','Пакет','Кол-во, шт','Итого, м³','Деталь №','Примечание'],rows,['','','','','','','','Итого',q,v.toFixed(3),'',''])}
+function pdfParts(){const ov=$('#po').value,rows=[];let nd=0,dn=0;
+for(const[pu,p]of Object.entries(S.data.fproduct)){if(ov!=='*'&&(p.r.ord_name||'')!==ov)continue;const kits=N(p.r.kits);
+Object.entries(S.data.fpart).filter(([,f])=>f.r['pid@']===pu).sort((a,b)=>(a[1].r.pos||0)-(b[1].r.pos||0)).forEach(([,f],i)=>{const n=N(f.r.per_kit)*kits,d=N(f.r.done);nd+=n;dn+=Math.min(d,n);
+rows.push([p.r.name,i+1,f.r.name,f.r.article,N(f.r.t)+'×'+N(f.r.w),N(f.r.length),n,d,Math.max(0,n-d),n?Math.round(Math.min(d,n)*100/n)+'%':''])})}
+if(!rows.length)return toast('Деталей нет');
+printDoc('Детали'+(ov!=='*'?' — '+(ov||'без заказа'):''),['Изделие','№','Деталь','Артикул','Сечение','Длина, мм','Нужно','Сделано','Осталось','Готово'],rows,['Итого','','','','','',nd,dn,Math.max(0,nd-dn),nd?Math.round(dn*100/nd)+'%':''])}
 function render(){ri();rp()}
-(async()=>{await load();navigator.storage&&navigator.storage.persist&&navigator.storage.persist();$('#cid').value=S.cid;$('#fol').value=S.folder;$('#dn').value=S.name;$('#au').checked=S.auto;
-$('#date').value=today();$('#num').value=nextNum();['t','w','l','q'].forEach(i=>$('#'+i).oninput=pv);render();status(S.last?'Не синхронизировано':'Не настроено');
+(async()=>{await load();navigator.storage&&navigator.storage.persist&&navigator.storage.persist();$('#cid').value=S.cid;$('#wifi').value=S.wifi;$('#wkey').value=S.wkey;$('#fol').value=S.folder;$('#dn').value=S.name;$('#au').checked=S.auto;
+$('#date').value=today();$('#num').value=nextNum();['t','w','l','q'].forEach(i=>$('#'+i).oninput=pv);render();status(S.cid?(S.last?'Готово к работе':'Нажмите «Синхронизировать»'):(wifiBase()?(S.last?'Готово к работе (Wi-Fi)':'Нажмите «Синхронизировать по Wi-Fi»'):'Впишите Client ID (Google) или адрес компьютера (Wi-Fi) во вкладке «Синхр.»'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(S.cid&&S.auto)setTimeout(()=>syncNow(false),800);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cid&&S.auto)syncNow(false)})})();
+if(S.auto)setTimeout(autoSync,800);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(S.auto)autoSync()});setInterval(()=>{if(!document.hidden)autoSync()},180000);addEventListener('pagehide',flush)})();
 </script></body></html>
