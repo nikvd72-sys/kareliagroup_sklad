@@ -1,0 +1,121 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Склад</title><meta name="theme-color" content="#0f766e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>
+:root{--g:#0f766e;--b:#1e3a8a;--bg:#f1f5f9;--ink:#0f172a;--mu:#64748b}*{box-sizing:border-box}
+body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+#st{font-size:12px;font-weight:400;opacity:.9}main{padding:12px}section{display:none}section.on{display:block}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+input,select{width:100%;font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--g);color:#fff;width:100%;margin-top:10px}
+button.g{background:#e2e8f0;color:var(--ink)}button.s{width:auto;margin:0;padding:8px 12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #cbd5e1;padding-bottom:env(safe-area-inset-bottom)}
+nav button{margin:0;border-radius:0;background:none;color:var(--mu);padding:14px 4px}nav button.on{color:var(--g);box-shadow:inset 0 3px var(--g)}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e2e8f0}.it:last-child{border:0}
+.mu{color:var(--mu);font-size:13px}.bar{height:6px;background:#e2e8f0;border-radius:3px;margin-top:5px}.bar i{display:block;height:100%;background:var(--g);border-radius:3px}
+summary{font-weight:700;padding:6px 0;color:var(--b)}#md{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}#md[hidden]{display:none}
+#md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:420px}.q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.q button{margin:0;padding:10px;background:#e2e8f0;color:var(--ink)}
+#tt{position:fixed;left:16px;right:16px;bottom:90px;background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;opacity:0;transition:.3s;pointer-events:none}#tt.on{opacity:1}
+</style></head><body>
+<header><span>📦 Склад</span><span id="st"></span></header><main>
+<section id="s0" class="on"><div class="card"><b id="ft">Новая поставка</b>
+<div class="r2"><div><label>Дата</label><input id="date" type="date"></div><div><label>№ документа</label><input id="num"></div></div>
+<label>Поставщик</label><input id="who" list="dl-who"><label>Заказ</label><input id="ord" list="dl-ord" placeholder="— без заказа —">
+<div class="r2"><div><label>Материал</label><select id="mat"><option>Брусок<option>Деталь<option>Рейка<option>Доска</select></div><div><label>Деталь №</label><input id="pno"></div></div>
+<div class="r3"><div><label>Толщина</label><input id="t" type="number" inputmode="decimal"></div><div><label>Ширина</label><input id="w" type="number" inputmode="decimal"></div><div><label>Длина, мм</label><input id="l" type="number" inputmode="decimal"></div></div>
+<div class="r2"><div><label>Пакет</label><input id="pk"></div><div><label>Кол-во, шт</label><input id="q" type="number" inputmode="numeric"></div></div>
+<label>Примечание</label><input id="note"><p class="mu" id="pv"></p>
+<button onclick="saveIn(0)">Сохранить</button><button class="g" onclick="saveIn(1)">Сохранить и ещё позиция</button><button class="g" id="cx" hidden onclick="clr(1)">Отмена правки</button></div>
+<div class="card"><b>Последние поставки</b><div id="li"></div></div>
+<datalist id="dl-who"></datalist><datalist id="dl-ord"></datalist></section>
+<section id="s1"><div class="card"><label>Заказ</label><select id="po" onchange="S.order=this.value;save();rp()"></select><label>Поиск детали</label><input id="pq" oninput="rp()" placeholder="название или артикул"></div><div id="pl"></div></section>
+<section id="s2"><div class="card"><b>Синхронизация с Google Диском</b><p class="mu" id="si"></p><button onclick="syncNow(true)">🔄 Синхронизировать</button>
+<label>Client ID (из Google Cloud)</label><input id="cid" onchange="cfg()"><label>Папка на Диске</label><input id="fol" onchange="cfg()"><label>Название этого телефона</label><input id="dn" onchange="cfg()">
+<label><input type="checkbox" id="au" onchange="cfg()" style="width:auto"> Синхронизировать автоматически</label></div>
+<div class="card"><b>Без Google Cloud (вручную)</b><p class="mu">Передайте файлы через «Поделиться → Google Диск» или выберите их из Диска.</p>
+<button class="g" onclick="expF()">⬇ Сохранить мой файл</button><button class="g" onclick="$('#fi').click()">⬆ Загрузить файлы с компьютера</button><input id="fi" type="file" accept=".json" multiple hidden onchange="impF(this.files)"></div></section></main>
+<div id="md" hidden><div class="box"><b id="mt"></b><p class="mu" id="mi"></p><input id="mn" type="number" inputmode="numeric" placeholder="Сколько сделано сейчас">
+<div class="q"><button data-a="1">+1</button><button data-a="5">+5</button><button data-a="10">+10</button><button data-a="all">Все</button></div>
+<label><input type="checkbox" id="mset" style="width:auto"> Указать общий итог (а не прибавить)</label><button id="mok">Записать</button><button class="g" onclick="$('#md').hidden=true">Отмена</button></div></div>
+<div id="tt"></div><nav><button class="on" onclick="tab(0)">Поставка</button><button onclick="tab(1)">Детали</button><button onclick="tab(2)">Синхр.</button></nav>
+<script>
+const $=s=>document.querySelector(s),T=['forder','fproduct','fpart','op'],now=()=>Date.now()/1000;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let S={dev:uid(),name:'Телефон',cid:'',folder:'SkladSync',auto:true,order:'*',last:0,fileId:'',seen:{},tomb:{},mine:{},data:{forder:{},fproduct:{},fpart:{},op:{}}},edit=null,busy=0,tok='',tokExp=0,sch,svt;
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('sklad',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function load(){try{const d=await idb(),v=await new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()});if(v)Object.assign(S,v)}catch(e){}}
+function save(){clearTimeout(svt);svt=setTimeout(async()=>{try{(await idb()).transaction('k','readwrite').objectStore('k').put(S,'s')}catch(e){}},200)}
+function toast(m){const t=$('#tt');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500)}
+// ---- данные (те же правила, что в программе: побеждает последнее изменение) ----
+function put(t,u,r){const o=S.data[t][u];S.data[t][u]={p:Math.max(now(),o?o.p+.001:0),r:{...(o?o.r:{}),...r}};delete S.tomb[t+':'+u];S.mine[t+':'+u]=1;save();sched()}
+function del(t,u){delete S.data[t][u];S.tomb[t+':'+u]=now();S.mine[t+':'+u]=1;save();sched()}
+function apply(recs){let n=0;const g=recs.filter(x=>x&&T.includes(x.t)&&x.u&&x.p!=null);
+for(const x of g.filter(x=>!x.d)){const k=x.t+':'+x.u,o=S.data[x.t][x.u];if(o&&o.p>=x.p||(S.tomb[k]||0)>=x.p)continue;S.data[x.t][x.u]={p:x.p,r:{...(o?o.r:{}),...x.r}};delete S.tomb[k];n++}
+for(const x of g.filter(x=>x.d)){const k=x.t+':'+x.u,o=S.data[x.t][x.u];if(o&&o.p>=x.p)continue;if(o){delete S.data[x.t][x.u];n++}if((S.tomb[k]||0)<x.p)S.tomb[k]=x.p}save();return n}
+function snapshot(){return Object.keys(S.mine).map(k=>{const[t,u]=k.split(':'),o=S.data[t][u];return o?{t,u,p:o.p,r:o.r}:{t,u,p:S.tomb[k]||now(),d:1}})}
+const ops=()=>Object.entries(S.data.op);
+function bal(m,t,w,l){let s=0;for(const[,o]of ops()){const r=o.r;if(r.material===m&&+r.t===+t&&+r.w===+w&&+r.length===+l)s+=r.type==='Приход'?r.qty:-r.qty}return s}
+// ---- поставки ----
+function nextNum(){let m=0;for(const[,o]of ops())if(o.r.type==='Приход'){const n=parseInt((o.r.num||'').split('-')[1]);if(n>m)m=n}return 'PN-'+String(m+1).padStart(3,'0')}
+function clr(full){edit=null;$('#cx').hidden=true;$('#ft').textContent='Новая поставка';['q','pk','note','pno'].forEach(i=>$('#'+i).value='');if(full){['t','w','l'].forEach(i=>$('#'+i).value='');$('#num').value=nextNum()}pv()}
+function pv(){const t=+$('#t').value,w=+$('#w').value,l=+$('#l').value,q=+$('#q').value;$('#pv').textContent=t&&w&&l?`V1 = ${(t*w*l/1e9).toFixed(4)} м³`+(q?` • Итого ${(t*w*l*q/1e9).toFixed(3)} м³`:''):''}
+function saveIn(more){const V=i=>$('#'+i).value,t=+V('t'),w=+V('w'),l=+V('l'),q=parseInt(V('q')),num=V('num').trim();
+if(!num||!(t>0&&w>0&&l>0)||!(q>0))return toast('Заполните номер, размеры и количество');
+const on=V('ord').trim();if(on&&!Object.values(S.data.forder).some(o=>o.r.name===on))put('forder',uid(),{name:on,note:''});
+const v1=t*w*l/1e9;put('op',edit||uid(),{num,date:V('date')||today(),type:'Приход',material:V('mat'),w,t,length:l,packet:V('pk'),qty:q,v1,vsum:v1*q,who:V('who').trim(),note:V('note').trim(),ord_name:on,part_no:V('pno').trim()});
+toast('✔ Сохранено: '+q+' шт');const keep=!edit&&more;clr(!more&&!edit?0:0);if(!more){$('#num').value=nextNum();['t','w','l'].forEach(i=>$('#'+i).value='')}ri()}
+function ri(){const W=new Set(['Лес ПТЗ','База Лес','Цех №1','Цех №2']);ops().forEach(([,o])=>o.r.who&&W.add(o.r.who));
+$('#dl-who').innerHTML=[...W].map(x=>`<option value="${esc(x)}">`).join('');$('#dl-ord').innerHTML=Object.values(S.data.forder).map(o=>`<option value="${esc(o.r.name)}">`).join('');
+const L=ops().filter(([,o])=>o.r.type==='Приход').sort((a,b)=>(b[1].r.date||'').localeCompare(a[1].r.date||'')||b[1].p-a[1].p).slice(0,25);
+$('#li').innerHTML=L.map(([u,o])=>{const r=o.r;return`<div class="it"><div onclick="ed('${u}')"><b>${esc(r.num)}</b> ${esc(r.material)} ${r.t}×${r.w}×${r.length}<div class="mu">${esc(r.date)} • ${r.qty} шт • ${esc(r.who)} ${esc(r.part_no?'• дет. '+r.part_no:'')}</div></div><button class="s g" onclick="dl('${u}')">✕</button></div>`}).join('')||'<p class="mu">Пока пусто</p>'}
+function ed(u){const r=S.data.op[u].r;edit=u;$('#cx').hidden=false;$('#ft').textContent='Правка: '+r.num;
+const m={date:'date',num:'num',who:'who',ord:'ord_name',mat:'material',pno:'part_no',t:'t',w:'w',l:'length',pk:'packet',q:'qty',note:'note'};for(const k in m)$('#'+k).value=r[m[k]]??'';pv();scrollTo(0,0)}
+function dl(u){if(confirm('Удалить позицию?')){del('op',u);ri()}}
+// ---- сделанные детали ----
+function expense(u){const f=S.data.fpart[u].r,pr=S.data.fproduct[f['pid@']],num='Д'+u.slice(0,8),ex=ops().find(([,o])=>o.r.num===num&&o.r.type==='Расход');
+if(f.src_mat&&f.done>0){const v1=f.src_w*f.src_t*f.src_len/1e9,r={num,type:'Расход',material:f.src_mat,w:f.src_w,t:f.src_t,length:f.src_len,qty:f.done,v1,vsum:v1*f.done,who:(pr?pr.r.name:'')+': '+f.name};
+ex?put('op',ex[0],r):put('op',uid(),{...r,date:today(),packet:'',note:'',ord_name:'',part_no:''})}else if(ex)del('op',ex[0])}
+function setDone(u,v){put('fpart',u,{done:Math.max(0,v)});expense(u)}
+function rp(){const po=$('#po'),on=['',...new Set(Object.values(S.data.fproduct).map(p=>p.r.ord_name||'').filter(Boolean))];
+po.innerHTML='<option value="*">Все заказы</option>'+on.map(o=>`<option value="${esc(o)}">${esc(o||'— без заказа —')}</option>`).join('');po.value=on.includes(S.order)||S.order==='*'?S.order:'*';
+const q=$('#pq').value.toLowerCase(),P=Object.entries(S.data.fproduct).filter(([,p])=>po.value==='*'||(p.r.ord_name||'')===po.value);let h='';
+for(const[pu,p]of P){const parts=Object.entries(S.data.fpart).filter(([,f])=>f.r['pid@']===pu&&(!q||(f.r.name+' '+f.r.article).toLowerCase().includes(q))).sort((a,b)=>(a[1].r.pos||0)-(b[1].r.pos||0));if(!parts.length)continue;
+let need=0,done=0;parts.forEach(([,f])=>{need+=f.r.per_kit*p.r.kits;done+=Math.min(f.r.done,f.r.per_kit*p.r.kits)});
+h+=`<div class="card"><details ${q?'open':''}><summary>${esc(p.r.name)} <span class="mu">${p.r.kits} компл. • ${need?Math.round(done*100/need):0}%</span></summary>`+parts.map(([fu,f],i)=>{const n=f.r.per_kit*p.r.kits;return`<div class="it"><div style="flex:1"><b>${i+1}. ${esc(f.r.name)}</b> <span class="mu">${esc(f.r.article)}</span><div class="mu">${f.r.t}×${f.r.w}×${f.r.length} • нужно ${n} • сделано ${f.r.done} • осталось ${Math.max(0,n-f.r.done)}</div><div class="bar"><i style="width:${Math.min(100,n?f.r.done*100/n:0)}%"></i></div></div><button class="s" onclick="od('${fu}')">＋</button></div>`}).join('')+'</details></div>'}
+$('#pl').innerHTML=h||'<div class="card mu">Деталей нет. Нажмите «Синхронизировать» — изделия придут с компьютера.</div>'}
+function od(u){const f=S.data.fpart[u].r,n=f.per_kit*S.data.fproduct[f['pid@']].r.kits;$('#mt').textContent=f.name;$('#mi').textContent=`Сделано ${f.done} из ${n}`;$('#mn').value='';$('#mset').checked=false;$('#md').hidden=false;
+const fin=a=>{let v=a==='all'?n-f.done:+a;$('#mn').value=v};document.querySelectorAll('#md .q button').forEach(b=>b.onclick=()=>fin(b.dataset.a));
+$('#mok').onclick=()=>{const x=parseInt($('#mn').value);if(isNaN(x))return;const v=$('#mset').checked?x:f.done+x;
+if(f.src_mat&&v>f.done){const b=bal(f.src_mat,f.src_t,f.src_w,f.src_len);if(v-f.done>b&&!confirm(`На складе ${b} шт, а списывается ${v-f.done}. Остаток уйдёт в минус. Записать?`))return}
+setDone(u,v);$('#md').hidden=true;toast('✔ Записано');rp()}}
+// ---- синхронизация через Google Диск ----
+function status(m){$('#st').textContent=m;$('#si').textContent=m+(S.last?` (последняя: ${new Date(S.last*1e3).toLocaleString('ru')})`:'')}
+const gis=()=>window.google&&google.accounts?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(Error('Нет интернета'));document.head.appendChild(s)});
+const gtok=ia=>new Promise((ok,no)=>{if(tok&&Date.now()<tokExp)return ok(tok);if(!S.cid)return no(Error('Укажите Client ID во вкладке «Синхр.»'));
+google.accounts.oauth2.initTokenClient({client_id:S.cid,scope:'https://www.googleapis.com/auth/drive',prompt:ia?'':'none',callback:r=>{if(r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in-60)*1e3;ok(tok)}else no(Error(ia?(r.error||'Нет доступа'):'Нажмите «Синхронизировать»'))},error_callback:e=>no(Error(ia?(e.type||'Вход отменён'):'Нажмите «Синхронизировать»'))}).requestAccessToken()});
+async function dr(p,o={}){const r=await fetch('https://www.googleapis.com/'+p,{...o,headers:{Authorization:'Bearer '+tok,...(o.headers||{})}});if(!r.ok)throw Error('Google Диск: ошибка '+r.status);return r}
+async function syncNow(ia){if(busy)return;if(!navigator.onLine&&!ia)return;busy=1;status('Синхронизация…');
+try{await gis();await gtok(ia);const qs=s=>encodeURIComponent(s);
+const fl=(await(await dr(`drive/v3/files?q=${qs(`name='${S.folder.replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)&orderBy=modifiedTime desc`)).json()).files;
+if(!fl.length)throw Error(`Папка «${S.folder}» не найдена на Диске. Сначала включите синхронизацию на компьютере.`);const fid=fl[0].id;
+const files=(await(await dr(`drive/v3/files?q=${qs(`'${fid}' in parents and trashed=false`)}&fields=files(id,name,modifiedTime,size)&pageSize=100`)).json()).files.filter(f=>f.name.endsWith('.json')),mine=S.dev+'.json';let n=0;
+for(const f of files){if(f.name===mine){S.fileId=f.id;continue}const sig=f.modifiedTime+f.size;if(S.seen[f.id]===sig)continue;n+=apply(((await(await dr(`drive/v3/files/${f.id}?alt=media`)).json()).recs)||[]);S.seen[f.id]=sig}
+const body=JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()});
+if(files.some(f=>f.id===S.fileId))await dr(`upload/drive/v3/files/${S.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=utf-8'},body});
+else{const B='b'+uid();const r=await dr('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body:`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:mine,parents:[fid],mimeType:'application/json'})}\r\n--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${B}--`});S.fileId=(await r.json()).id}
+S.last=now();save();status(n?`Получено изменений: ${n}`:'Всё актуально');render()}catch(e){status('⚠ '+e.message)}busy=0}
+function sched(){clearTimeout(sch);if(S.auto&&S.cid)sch=setTimeout(()=>syncNow(false),4000)}
+function expF(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()})],{type:'application/json'}));a.download=S.dev+'.json';a.click()}
+async function impF(fs){let n=0;for(const f of fs){try{n+=apply(JSON.parse(await f.text()).recs||[])}catch(e){}}toast('Получено изменений: '+n);render()}
+function cfg(){S.cid=$('#cid').value.trim();S.folder=$('#fol').value.trim()||'SkladSync';S.name=$('#dn').value.trim()||'Телефон';S.auto=$('#au').checked;save()}
+function tab(i){document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k===i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k===i));if(i===1)rp()}
+function render(){ri();rp()}
+(async()=>{await load();navigator.storage&&navigator.storage.persist&&navigator.storage.persist();$('#cid').value=S.cid;$('#fol').value=S.folder;$('#dn').value=S.name;$('#au').checked=S.auto;
+$('#date').value=today();$('#num').value=nextNum();['t','w','l','q'].forEach(i=>$('#'+i).oninput=pv);render();status(S.last?'Не синхронизировано':'Не настроено');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(S.cid&&S.auto)setTimeout(()=>syncNow(false),800);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cid&&S.auto)syncNow(false)})})();
+</script></body></html>
