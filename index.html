@@ -34,6 +34,7 @@ summary{font-weight:700;padding:6px 0;color:var(--b)}#md{position:fixed;inset:0;
 <div class="card"><b>Экспорт в PDF</b><p class="mu">Все поставки за период (пусто — за всё время). В окне печати выберите «Сохранить как PDF».</p><div class="r2"><div><label>С даты</label><input id="pf" type="date"></div><div><label>По дату</label><input id="pe" type="date"></div></div><button onclick="pdfIn()">📄 Поставки в PDF</button></div>
 <datalist id="dl-who"></datalist><datalist id="dl-ord"></datalist></section>
 <section id="s1"><div class="card"><label>Заказ</label><select id="po" onchange="S.order=this.value;save();rp()"></select><label>Поиск детали</label><input id="pq" oninput="rp()" placeholder="название или артикул"></div><button class="g" style="margin:0 0 12px" onclick="pdfParts()">📄 Отчёт по деталям в PDF</button><div id="pl"></div></section>
+<section id="s3"><div id="sk" class="card"></div><div class="card"><input id="sq" oninput="rs()" placeholder="Поиск: материал, сечение, длина"><label><input type="checkbox" id="sz" checked onchange="rs()" style="width:auto"> Только то, что есть на складе (остаток больше 0)</label><button class="g" onclick="pdfStock()">📄 Склад в PDF</button></div><div id="sl"></div></section>
 <section id="s2"><div class="card"><b>Синхронизация с Google Диском (основная)</b><p class="mu" id="si"></p><button onclick="syncNow(true)">🔄 Синхронизировать</button>
 <label>Client ID (из Google Cloud)</label><input id="cid" onchange="cfg()" placeholder="xxxx.apps.googleusercontent.com"><label>Папка на Диске</label><input id="fol" onchange="cfg()"><label>Название этого телефона</label><input id="dn" onchange="cfg()">
 <label><input type="checkbox" id="au" onchange="cfg()" style="width:auto"> Синхронизировать автоматически</label></div>
@@ -45,7 +46,7 @@ summary{font-weight:700;padding:6px 0;color:var(--b)}#md{position:fixed;inset:0;
 <div id="md" hidden><div class="box"><b id="mt"></b><p class="mu" id="mi"></p><input id="mn" type="number" inputmode="numeric" placeholder="Сколько сделано сейчас">
 <div class="q"><button data-a="1">+1</button><button data-a="5">+5</button><button data-a="10">+10</button><button data-a="all">Все</button></div>
 <label><input type="checkbox" id="mset" style="width:auto"> Указать общий итог (а не прибавить)</label><button id="mok">Записать</button><button class="g" onclick="$('#md').hidden=true">Отмена</button></div></div>
-<div id="pr"></div><div id="tt"></div><nav><button class="on" onclick="tab(0)">Поставка</button><button onclick="tab(1)">Детали</button><button onclick="tab(2)">Синхр.</button></nav>
+<div id="pr"></div><div id="tt"></div><nav><button class="on" onclick="tab(0)">Поставка</button><button onclick="tab(1)">Детали</button><button onclick="tab(2)">Склад</button><button onclick="tab(3)">Синхр.</button></nav>
 <script>
 const $=s=>document.querySelector(s),T=['forder','fproduct','fpart','op'],now=()=>Date.now()/1000;
 const N=v=>{v=+v;return isFinite(v)?v:0},okU=u=>typeof u==='string'&&/^[\w-]{1,64}$/.test(u)&&!['__proto__','constructor','prototype'].includes(u);
@@ -132,7 +133,7 @@ function sched(){clearTimeout(sch);if(S.auto)sch=setTimeout(autoSync,4000)}
 function expF(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()})],{type:'application/json'}));a.download=S.dev+'.json';a.click()}
 async function impF(fs){let n=0;for(const f of fs){try{n+=apply(JSON.parse(await f.text()).recs||[])}catch(e){}}toast('Получено изменений: '+n);render()}
 function cfg(){S.cid=$('#cid').value.trim();S.wifi=$('#wifi').value.trim();S.wkey=$('#wkey').value.trim();S.folder=$('#fol').value.trim()||'SkladSync';S.name=$('#dn').value.trim()||'Телефон';S.auto=$('#au').checked;save()}
-function tab(i){document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k===i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k===i));if(i===1)rp()}
+function tab(i){document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k===i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k===i));if(i===1)rp();if(i===2)rs()}
 function printDoc(title,head,rows,tot){const d=$('#pr');d.innerHTML=`<h2>${esc(title)}</h2><p>${new Date().toLocaleDateString('ru')} • ${esc(S.name)}</p><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}${tot?`<tr class="t">${tot.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`:''}</table>`;
 const t0=document.title;document.title=title.replace(/[^\wА-Яа-яЁё]+/g,'_');window.print();setTimeout(()=>{document.title=t0},2000)}
 function pdfIn(){const f=$('#pf').value,e=$('#pe').value,L=ops().filter(([,o])=>o.r.type==='Приход'&&(!f||(o.r.date||'')>=f)&&(!e||(o.r.date||'')<=e)).sort((a,b)=>(a[1].r.date||'').localeCompare(b[1].r.date||'')||String(a[1].r.num).localeCompare(String(b[1].r.num)));
@@ -145,7 +146,17 @@ Object.entries(S.data.fpart).filter(([,f])=>f.r['pid@']===pu).sort((a,b)=>(a[1].
 rows.push([p.r.name,i+1,f.r.name,f.r.article,N(f.r.t)+'×'+N(f.r.w),N(f.r.length),n,d,Math.max(0,n-d),n?Math.round(Math.min(d,n)*100/n)+'%':''])})}
 if(!rows.length)return toast('Деталей нет');
 printDoc('Детали'+(ov!=='*'?' — '+(ov||'без заказа'):''),['Изделие','№','Деталь','Артикул','Сечение','Длина, мм','Нужно','Сделано','Осталось','Готово'],rows,['Итого','','','','','',nd,dn,Math.max(0,nd-dn),nd?Math.round(dn*100/nd)+'%':''])}
-function render(){ri();rp()}
+function stockRows(){const m={};for(const[,o]of ops()){const r=o.r,k=[r.material,N(r.t),N(r.w),N(r.length)].join('|'),x=m[k]||(m[k]={mat:r.material||'',t:N(r.t),w:N(r.w),l:N(r.length),q:0,i:0,o:0}),q=N(r.qty);if(r.type==='Приход'){x.q+=q;x.i+=q}else{x.q-=q;x.o+=q}}
+const q=($('#sq').value||'').toLowerCase(),z=$('#sz').checked;return Object.values(m).filter(x=>(!z||x.q>0)&&(!q||(x.mat+' '+x.t+'×'+x.w+' '+x.l).toLowerCase().includes(q))).sort((a,b)=>a.mat.localeCompare(b.mat,'ru')||a.t-b.t||a.w-b.w||a.l-b.l)}
+const m3=x=>x.q*x.t*x.w*x.l/1e9;
+function rs(){const R=stockRows(),tq=R.reduce((a,x)=>a+x.q,0),tv=R.reduce((a,x)=>a+m3(x),0);
+$('#sk').innerHTML=`<b>Склад</b><div class="r3" style="margin-top:8px"><div><div class="mu">Позиций</div><b>${R.length}</b></div><div><div class="mu">Штук</div><b>${tq}</b></div><div><div class="mu">Всего, м³</div><b>${tv.toFixed(3)}</b></div></div>`;
+let h='',cur=null;for(const x of R){if(x.mat!==cur){cur=x.mat;const g=R.filter(y=>y.mat===cur);h+=`<div class="mu" style="margin:10px 4px 4px"><b>${esc(cur||'Без материала')}</b> • ${g.reduce((a,y)=>a+y.q,0)} шт • ${g.reduce((a,y)=>a+m3(y),0).toFixed(3)} м³</div>`}
+h+=`<div class="card" style="margin-bottom:8px"><div class="it" style="padding:0;border:0"><div><b>${x.t}×${x.w}×${x.l}</b><div class="mu">приход ${x.i} • расход ${x.o} • ${m3(x).toFixed(3)} м³</div></div><b style="font-size:20px;${x.q<0?'color:#dc2626':x.q===0?'color:#94a3b8':''}">${x.q}</b></div></div>`}
+$('#sl').innerHTML=h||'<div class="card mu">Ничего не найдено. Нажмите «Синхронизировать» — данные склада придут с компьютера.</div>'}
+function pdfStock(){const R=stockRows();if(!R.length)return toast('Склад пуст');let q=0,v=0;
+printDoc('Склад',['Материал','Сечение','Длина, мм','Приход, шт','Расход, шт','Остаток, шт','Остаток, м³'],R.map(x=>{q+=x.q;v+=m3(x);return[x.mat,x.t+'×'+x.w,x.l,x.i,x.o,x.q,m3(x).toFixed(3)]}),['Итого','','','','',q,v.toFixed(3)])}
+function render(){ri();rp();rs()}
 (async()=>{await load();navigator.storage&&navigator.storage.persist&&navigator.storage.persist();$('#cid').value=S.cid;$('#wifi').value=S.wifi;$('#wkey').value=S.wkey;$('#fol').value=S.folder;$('#dn').value=S.name;$('#au').checked=S.auto;
 $('#date').value=today();$('#num').value=nextNum();['t','w','l','q'].forEach(i=>$('#'+i).oninput=pv);render();status(S.cid?(S.last?'Готово к работе':'Нажмите «Синхронизировать»'):(wifiBase()?(S.last?'Готово к работе (Wi-Fi)':'Нажмите «Синхронизировать по Wi-Fi»'):'Впишите Client ID (Google) или адрес компьютера (Wi-Fi) во вкладке «Синхр.»'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
