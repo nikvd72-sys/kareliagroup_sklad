@@ -36,13 +36,12 @@ summary{font-weight:700;padding:6px 0;color:var(--b)}#md{position:fixed;inset:0;
 <section id="s1"><div class="card"><label>Заказ</label><select id="po" onchange="S.order=this.value;save();rp()"></select><label>Поиск детали</label><input id="pq" oninput="rp()" placeholder="название или артикул"></div><button class="g" style="margin:0 0 12px" onclick="pdfParts()">📄 Отчёт по деталям в PDF</button><div id="pl"></div></section>
 <section id="s3"><div id="sk" class="card"></div><div class="card"><input id="sq" oninput="rs()" placeholder="Поиск: материал, сечение, длина"><label><input type="checkbox" id="sz" checked onchange="rs()" style="width:auto"> Только то, что есть на складе (остаток больше 0)</label><button class="g" onclick="pdfStock()">📄 Склад в PDF</button></div><div id="sl"></div></section>
 <section id="s2"><div class="card"><b>Синхронизация через папку на телефоне</b><p class="mu" id="dsi"></p><button id="dpk" onclick="dirPick()">📁 Выбрать папку</button><button class="g" id="dgo" onclick="folderSync(true)" hidden>🔄 Синхронизировать с папкой</button><button class="g" id="dof" onclick="dirOff()" hidden>Отключить папку</button></div>
-<div class="card"><b>Синхронизация с Google Диском (основная)</b><p class="mu" id="si"></p><button onclick="syncNow(true)">🔄 Синхронизировать</button>
-<label>Client ID (из Google Cloud)</label><input id="cid" onchange="cfg()" placeholder="xxxx.apps.googleusercontent.com"><label>Папка на Диске</label><input id="fol" onchange="cfg()"><label>Название этого телефона</label><input id="dn" onchange="cfg()">
+<div class="card"><b>Состояние</b><p class="mu" id="si"></p><label>Название этого телефона</label><input id="dn" onchange="cfg()">
 <label><input type="checkbox" id="au" onchange="cfg()" style="width:auto"> Синхронизировать автоматически</label></div>
 <div class="card"><b>Синхронизация по Wi-Fi (локальная сеть)</b><p class="mu">Компьютер и телефон в одной сети — обмен без облака. Запустите start_sync.bat на компьютере.</p><button onclick="wifiSync()">🔄 Синхронизировать по Wi-Fi</button>
 <label>Адрес компьютера</label><input id="wifi" onchange="cfg()" placeholder="http://192.168.1.5:8090">
 <label>Пароль сервера</label><input id="wkey" onchange="cfg()" placeholder="из sklad_sync.py"></div>
-<div class="card"><b>Без облака (вручную)</b><p class="mu">Передайте файлы через «Поделиться → Диск» или выберите их из Диска.</p>
+<div class="card"><b>Без облака (вручную)</b><p class="mu">Передайте файлы любым способом (мессенджер, почта, USB) и загрузите их здесь.</p>
 <button class="g" onclick="expF()">⬇ Сохранить мой файл</button><button class="g" onclick="$('#fi').click()">⬆ Загрузить файлы с компьютера</button><input id="fi" type="file" accept=".json" multiple hidden onchange="impF(this.files)"></div></section></main>
 <div id="md" hidden><div class="box"><b id="mt"></b><p class="mu" id="mi"></p><input id="mn" type="number" inputmode="numeric" placeholder="Сколько сделано сейчас">
 <div class="q"><button data-a="1">+1</button><button data-a="5">+5</button><button data-a="10">+10</button><button data-a="all">Все</button></div>
@@ -54,7 +53,7 @@ const N=v=>{v=+v;return isFinite(v)?v:0},okU=u=>typeof u==='string'&&/^[\w-]{1,6
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let S={dev:uid(),name:'Телефон',cid:'',wifi:'',wkey:'',folder:'SkladSync',auto:true,order:'*',last:0,fileId:'',seen:{},wseen:{},dseen:{},dname:'',tomb:{},mine:{},data:{forder:{},fproduct:{},fpart:{},op:{}}},edit=null,busy=0,tok='',tokExp=0,sch,svt;
+let S={dev:uid(),name:'Телефон',wifi:'',wkey:'',folder:'SkladSync',auto:true,order:'*',last:0,seen:{},wseen:{},dseen:{},dname:'',tomb:{},mine:{},data:{forder:{},fproduct:{},fpart:{},op:{}}},edit=null,busy=0,sch,svt;
 let dbp;const idb=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('sklad',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}).catch(e=>{dbp=null;throw e}));
 async function load(){try{const d=await idb(),v=await new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()});if(v&&typeof v==='object'){Object.assign(S,v);S.data=(S.data&&typeof S.data==='object')?S.data:{};T.forEach(t=>{S.data[t]=(S.data[t]&&typeof S.data[t]==='object')?S.data[t]:{}});S.seen=(S.seen&&typeof S.seen==='object')?S.seen:{};S.wseen=(S.wseen&&typeof S.wseen==='object')?S.wseen:{};S.dseen=(S.dseen&&typeof S.dseen==='object')?S.dseen:{};S.dname=typeof S.dname==='string'?S.dname:'';S.tomb=(S.tomb&&typeof S.tomb==='object')?S.tomb:{};S.mine=(S.mine&&typeof S.mine==='object')?S.mine:{};S.folder=S.folder||'SkladSync';S.name=S.name||'Телефон';S.wkey=S.wkey||''}}catch(e){}}
 async function flush(){clearTimeout(svt);try{(await idb()).transaction('k','readwrite').objectStore('k').put(S,'s')}catch(e){}}
@@ -102,22 +101,8 @@ const fin=a=>{let v=a==='all'?($('#mset').checked?n:n-f.done):+a;$('#mn').value=
 $('#mok').onclick=()=>{const x=parseInt($('#mn').value);if(isNaN(x))return;const v=$('#mset').checked?x:f.done+x;
 if(f.src_mat&&v>f.done){const b=bal(f.src_mat,f.src_t,f.src_w,f.src_len);if(v-f.done>b&&!confirm(`На складе ${b} шт, а списывается ${v-f.done}. Остаток уйдёт в минус. Записать?`))return}
 setDone(u,v);$('#md').hidden=true;toast('✔ Записано');rp()}}
-// ---- синхронизация через Google Диск ----
+// ---- синхронизация ----
 function status(m){$('#st').textContent=m;$('#si').textContent=m+(S.last?` (последняя: ${new Date(S.last*1e3).toLocaleString('ru')})`:'')}
-const gis=()=>window.google&&google.accounts?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(Error('Нет интернета'));document.head.appendChild(s)});
-const gtok=ia=>new Promise((ok,no)=>{if(tok&&Date.now()<tokExp)return ok(tok);if(!S.cid)return no(Error('Укажите Client ID во вкладке «Синхр.»'));
-google.accounts.oauth2.initTokenClient({client_id:S.cid,scope:'https://www.googleapis.com/auth/drive',prompt:ia?'':'none',callback:r=>{if(r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in-60)*1e3;ok(tok)}else no(Error(ia?(r.error||'Нет доступа'):'Нажмите «Синхронизировать»'))},error_callback:e=>no(Error(ia?(e.type||'Вход отменён'):'Нажмите «Синхронизировать»'))}).requestAccessToken()});
-async function dr(p,o={}){const r=await fetch('https://www.googleapis.com/'+p,{...o,headers:{Authorization:'Bearer '+tok,...(o.headers||{})}});if(!r.ok)throw Error('Google Диск: ошибка '+r.status);return r}
-async function syncNow(ia){if(busy)return;if(!navigator.onLine&&!ia)return;busy=1;status('Синхронизация…');
-try{await gis();await gtok(ia);const qs=s=>encodeURIComponent(s);
-const fl=(await(await dr(`drive/v3/files?q=${qs(`name='${S.folder.replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)&orderBy=modifiedTime desc`)).json()).files;
-if(!fl.length)throw Error(`Папка «${S.folder}» не найдена на Диске. Сначала включите синхронизацию на компьютере.`);const fid=fl[0].id;
-const files=(await(await dr(`drive/v3/files?q=${qs(`'${fid}' in parents and trashed=false`)}&fields=files(id,name,modifiedTime,size)&pageSize=100`)).json()).files.filter(f=>f.name.endsWith('.json')),mine=S.dev+'.json';let n=0;
-for(const f of files){if(f.name===mine){S.fileId=f.id;continue}const sig=f.modifiedTime+f.size;if(S.seen[f.id]===sig)continue;n+=apply(((await(await dr(`drive/v3/files/${f.id}?alt=media`)).json()).recs)||[]);S.seen[f.id]=sig}
-const body=JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()});
-if(files.some(f=>f.id===S.fileId))await dr(`upload/drive/v3/files/${S.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=utf-8'},body});
-else{const B='b'+uid();const r=await dr('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body:`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:mine,parents:[fid],mimeType:'application/json'})}\r\n--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${B}--`});S.fileId=(await r.json()).id}
-S.last=now();save();status(n?`Получено изменений: ${n}`:'Всё актуально');render()}catch(e){status('⚠ '+e.message)}busy=0}
 const wifiBase=()=>{const b=(S.wifi||'').trim();if(b)return b.replace(/\/+$/,'');return location.protocol==='http:'?location.origin:''};
 const wH=()=>({'X-Key':S.wkey||''});
 async function wifiSync(){if(busy)return;const base=wifiBase();if(!base)return toast('Впишите адрес компьютера (http://…:8090) или откройте приложение с компьютера');busy=1;status('Синхронизация по Wi-Fi…');
@@ -129,7 +114,7 @@ const body=JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()});
 const up=await fetch(base+'/api/file?name='+encodeURIComponent(mine),{method:'PUT',headers:{...wH(),'Content-Type':'application/json; charset=utf-8'},body});
 if(up.status===401)throw Error('Неверный пароль сервера');if(!up.ok)throw Error('Компьютер не сохранил файл (код '+up.status+')');
 S.last=now();save();status(n?`Получено изменений: ${n}`:'Всё актуально');render()}catch(e){status('⚠ '+e.message)}busy=0}
-async function autoSync(){if(!S.auto)return;if(dirH)await folderSync(false);if(S.cid)return syncNow(false);if(wifiBase())return wifiSync()}
+async function autoSync(){if(!S.auto)return;if(dirH)await folderSync(false);if(wifiBase())return wifiSync()}
 let dirH=null;const hasFS=()=>typeof window.showDirectoryPicker==='function';
 async function dirLoad(){try{const d=await idb();dirH=await new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('dir');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){dirH=null}if(dirH&&typeof dirH.queryPermission!=='function')dirH=null}
 async function dirStore(h){try{const o=(await idb()).transaction('k','readwrite').objectStore('k');h?o.put(h,'dir'):o.delete('dir')}catch(e){}}
@@ -137,7 +122,7 @@ async function dirPerm(ia){if(!dirH)return false;const o={mode:'readwrite'};if(a
 async function dirPick(){if(!hasFS())return toast('Этот браузер не умеет выбирать папку. Нужен Chrome на Android');let h;try{h=await window.showDirectoryPicker({mode:'readwrite',id:'sklad'})}catch(e){if(e&&e.name!=='AbortError')toast('Не удалось выбрать папку: '+e.message);return}
 dirH=h;await dirStore(h);S.dname=h.name;S.dseen={};save();updDir();folderSync(true)}
 async function dirOff(){dirH=null;S.dname='';S.dseen={};await dirStore(null);save();updDir();status('Папка отключена')}
-function updDir(){const on=!!dirH;$('#dsi').textContent=!hasFS()?'Этот браузер не поддерживает выбор папки. Откройте приложение в Chrome на Android.':on?`Папка «${S.dname}». Файлы .json из неё загружаются автоматически, мой файл «${S.dev}.json» записывается туда.`:'Выберите папку, в которую компьютер (или Google Диск, Syncthing, FolderSync) кладёт файлы синхронизации. Приложение само прочитает их и запишет туда свой файл.';
+function updDir(){const on=!!dirH;$('#dsi').textContent=!hasFS()?'Этот браузер не поддерживает выбор папки. Откройте приложение в Chrome на Android.':on?`Папка «${S.dname}». Файлы .json из неё загружаются автоматически, мой файл «${S.dev}.json» записывается туда.`:'Выберите папку, в которую компьютер (или Syncthing, FolderSync и т. п.) кладёт файлы синхронизации. Приложение само прочитает их и запишет туда свой файл.';
 $('#dpk').textContent=on?'📁 Выбрать другую папку':'📁 Выбрать папку';$('#dpk').disabled=!hasFS();$('#dgo').hidden=!on;$('#dof').hidden=!on}
 async function folderSync(ia){if(busy||!dirH)return;busy=1;status('Синхронизация с папкой…');
 try{if(!(await dirPerm(ia)))throw Error('Нажмите «Синхронизировать с папкой» и подтвердите доступ');
@@ -150,7 +135,7 @@ S.last=now();save();status(n?`Получено изменений: ${n} (пап�
 function sched(){clearTimeout(sch);if(S.auto)sch=setTimeout(autoSync,4000)}
 function expF(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dev:S.dev,name:S.name,ts:now(),recs:snapshot()})],{type:'application/json'}));a.download=S.dev+'.json';a.click()}
 async function impF(fs){let n=0;for(const f of fs){try{n+=apply(JSON.parse(await f.text()).recs||[])}catch(e){}}toast('Получено изменений: '+n);render()}
-function cfg(){S.cid=$('#cid').value.trim();S.wifi=$('#wifi').value.trim();S.wkey=$('#wkey').value.trim();S.folder=$('#fol').value.trim()||'SkladSync';S.name=$('#dn').value.trim()||'Телефон';S.auto=$('#au').checked;save()}
+function cfg(){S.wifi=$('#wifi').value.trim();S.wkey=$('#wkey').value.trim();S.name=$('#dn').value.trim()||'Телефон';S.auto=$('#au').checked;save()}
 function tab(i){document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k===i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k===i));if(i===1)rp();if(i===2)rs()}
 function printDoc(title,head,rows,tot){const d=$('#pr');d.innerHTML=`<h2>${esc(title)}</h2><p>${new Date().toLocaleDateString('ru')} • ${esc(S.name)}</p><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}${tot?`<tr class="t">${tot.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`:''}</table>`;
 const t0=document.title;document.title=title.replace(/[^\wА-Яа-яЁё]+/g,'_');window.print();setTimeout(()=>{document.title=t0},2000)}
@@ -175,8 +160,8 @@ $('#sl').innerHTML=h||'<div class="card mu">Ничего не найдено. Н
 function pdfStock(){const R=stockRows();if(!R.length)return toast('Склад пуст');let q=0,v=0;
 printDoc('Склад',['Материал','Сечение','Длина, мм','Приход, шт','Расход, шт','Остаток, шт','Остаток, м³'],R.map(x=>{q+=x.q;v+=m3(x);return[x.mat,x.t+'×'+x.w,x.l,x.i,x.o,x.q,m3(x).toFixed(3)]}),['Итого','','','','',q,v.toFixed(3)])}
 function render(){ri();rp();rs()}
-(async()=>{await load();await dirLoad();updDir();navigator.storage&&navigator.storage.persist&&navigator.storage.persist();$('#cid').value=S.cid;$('#wifi').value=S.wifi;$('#wkey').value=S.wkey;$('#fol').value=S.folder;$('#dn').value=S.name;$('#au').checked=S.auto;
-$('#date').value=today();$('#num').value=nextNum();['t','w','l','q'].forEach(i=>$('#'+i).oninput=pv);render();status(S.cid?(S.last?'Готово к работе':'Нажмите «Синхронизировать»'):(wifiBase()?(S.last?'Готово к работе (Wi-Fi)':'Нажмите «Синхронизировать по Wi-Fi»'):'Впишите Client ID (Google) или адрес компьютера (Wi-Fi) во вкладке «Синхр.»'));
+(async()=>{await load();await dirLoad();updDir();navigator.storage&&navigator.storage.persist&&navigator.storage.persist();$('#wifi').value=S.wifi;$('#wkey').value=S.wkey;$('#dn').value=S.name;$('#au').checked=S.auto;
+$('#date').value=today();$('#num').value=nextNum();['t','w','l','q'].forEach(i=>$('#'+i).oninput=pv);render();status(dirH?(S.last?'Готово к работе (папка)':'Нажмите «Синхронизировать с папкой»'):(wifiBase()?(S.last?'Готово к работе (Wi-Fi)':'Нажмите «Синхронизировать по Wi-Fi»'):'Выберите папку или укажите адрес компьютера (Wi-Fi) во вкладке «Синхр.»'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(S.auto)setTimeout(autoSync,800);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(S.auto)autoSync()});setInterval(()=>{if(!document.hidden)autoSync()},180000);addEventListener('pagehide',flush)})();
 </script></body></html>
